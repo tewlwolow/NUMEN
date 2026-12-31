@@ -1,4 +1,5 @@
--- Drives VolumetricClouds.fx with the game's wind and weather
+-- NUMEN: loads tew_clouds.fx, switches it on and off, and drives it with the game's wind and weather
+local SHADER_NAME = "tew\\tew_clouds" -- Data Files/shaders/XEshaders/tew/tew_clouds.fx
 local BASE_SPEED = 30    -- drift in units per second, even in calm weather
 local WIND_SPEED = 200   -- extra speed per unit of game wind
 local FLIP = 1           -- set to -1 if the clouds go the opposite way
@@ -35,9 +36,54 @@ local x, y = 0, 0
 local dirX, dirY = 0, 1
 local speed = BASE_SPEED
 
+local shader
+local loadFailed = false
+
+-- Returns the shader handle, loading it the first time. A failed load is not retried,
+-- because every attempt recompiles the file and would stall the game.
+local function getShader()
+    if shader or loadFailed then return shader end
+
+    local ok, result = pcall(function()
+        return mge.shaders.find({ name = SHADER_NAME })
+            or mge.shaders.load({ name = SHADER_NAME })
+    end)
+
+    if ok and result then
+        shader = result
+        shader.enabled = false
+    else
+        loadFailed = true
+        mwse.log("[NUMEN] Could not load shader '%s'. See mgeXE.log. %s", SHADER_NAME, ok and "" or tostring(result))
+    end
+    return shader
+end
+
+local function blendedSettings(controller)
+    local now = WEATHER[controller.currentWeather.index] or WEATHER[1]
+    local nextWeather = controller.nextWeather
+    local later = nextWeather and WEATHER[nextWeather.index] or now
+    local t = nextWeather and controller.transitionScalar or 0
+
+    local settings = {}
+    for name, value in pairs(now) do
+        settings[name] = value + (later[name] - value) * t
+    end
+    return settings
+end
+
+local function hasClouds(s)
+    return s.wxAmount > 0.01 or s.wxCirrus > 0.01 or s.wxAlto > 0.01 or s.wxVeil > 0.01
+end
+
 local function update(e)
-    local shader = mge.shaders.find({ name = "VolumetricClouds" })
-    if not shader or not tes3.player then return end
+    if not getShader() then return end
+
+    local cell = tes3.player and tes3.player.cell
+    if not cell or not cell.isOrBehavesAsExterior then
+        shader.enabled = false
+        return
+    end
 
     local controller = tes3.worldController.weatherController
 
@@ -55,18 +101,22 @@ local function update(e)
         y = y + FLIP * dirY * speed * e.delta
     end
 
+    local settings = blendedSettings(controller)
+    if not hasClouds(settings) then
+        shader.enabled = false
+        return
+    end
+
     shader.scripted = 1
     shader.cloudOffsetX = x
     shader.cloudOffsetY = y
-
-    -- Blend settings while the weather is changing
-    local now = WEATHER[controller.currentWeather.index] or WEATHER[1]
-    local nextWeather = controller.nextWeather
-    local later = nextWeather and WEATHER[nextWeather.index] or now
-    local t = nextWeather and controller.transitionScalar or 0
-    for name, value in pairs(now) do
-        shader[name] = value + (later[name] - value) * t
+    for name, value in pairs(settings) do
+        shader[name] = value
     end
+    shader.enabled = true
 end
 
-event.register("enterFrame", update)
+event.register("initialized", function()
+    if not getShader() then return end
+    event.register("enterFrame", update)
+end)

@@ -1,5 +1,6 @@
 // Low volumetric cumulus layer for MGE XE
-// Needs: Data Files/textures/xe_cloudmap.png and xe_cirrus.png
+// Needs: Data Files/Textures/tew/NUMEN/xe_cloudmap.png and xe_cirrus.png
+// Loaded and switched by Data Files/MWSE/mods/tew/NUMEN/main.lua
 
 int mgeflags = 9;   // off indoors and underwater
 
@@ -23,7 +24,7 @@ static const float3 cloudTint  = float3(1.0, 0.98, 0.94);
 texture depthframe;
 texture lastshader;
 texture lastpass;
-texture texNoise < string src = "xe_cloudmap.png"; >;
+texture texNoise < string src = "tew/NUMEN/xe_cloudmap.png"; >;
 
 sampler sDepth = sampler_state { texture = <depthframe>; minfilter = point; magfilter = point; addressu = clamp; addressv = clamp; };
 sampler sScene = sampler_state { texture = <lastshader>; minfilter = point; magfilter = point; addressu = clamp; addressv = clamp; };
@@ -57,7 +58,7 @@ float wxHeight = 1;       // layer thickness: 0.4 = flat stratus, 2.5 = storm to
 float wxStorm = 0;        // switches to the storm layout (alpha channel)
 float wxAnvil = 0;        // spreads the tops of tall clouds
 
-texture texCirrus < string src = "xe_cirrus.png"; >;
+texture texCirrus < string src = "tew/NUMEN/xe_cirrus.png"; >;
 sampler sCirrus = sampler_state { texture = <texCirrus>; minfilter = linear; magfilter = linear; mipfilter = linear; addressu = wrap; addressv = wrap; };
 matrix mview;
 matrix mproj;

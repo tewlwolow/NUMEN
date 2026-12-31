@@ -16,7 +16,9 @@ static const float raggedness  = 0.3;     // broken wispy edges (0 = smooth)
 static const float shading     = 2.0;     // how dark the shaded parts get
 static const float resScale    = 0.5;     // render resolution: lower = faster
 static const int   maxSteps    = 130;     // lower = faster, may cut off far clouds
-static const float maxDist     = 190000;  // the real layer now reaches the horizon
+static const float maxDist     = 75000;  // the real layer now reaches the horizon
+static const float horizonAmount = 1.0;   // far-off cumulus on the horizon, 0 = off
+static const float horizonHeight = 0.11;  // how far up the tallest ones reach
 static const float cirrusHeight = 40000;
 static const float3 cloudTint  = float3(1.0, 0.98, 0.94);
 
@@ -140,6 +142,33 @@ float3 addCirrus(float3 scene, float2 tex)
     return lerp(scene, colour, a);
 }
 
+// Distant cumulus. Painted by direction, so it costs very little.
+float3 addHorizon(float3 scene, float2 tex)
+{
+    float3 v = toWorld(tex);
+    float3 dir = normalize(v);
+    float el = dir.z - clamp((cloudBase - eyepos.z) / 400000, -0.02, 0.02) - 0.004;   // height above their bases
+    if (wxAmount <= 0.01 || el < -0.02 || el > horizonHeight * 1.6) return scene;
+
+    float depth = tex2Dlod(sDepth, float4(tex, 0, 0)).r;
+    if (depth < 1e7 && eyepos.z + v.z * depth >= 100) return scene;   // behind terrain
+
+    float2 drift = (scripted > 0.5 ? float2(cloudOffsetX, cloudOffsetY) : wind * time) / 150000;
+    float big = volume(float3(dir.xy * 1.6 - drift + float2(0.2, 0.7), 0.3 + 0.0005 * churn * time));
+    float top = saturate((big - 0.36 + (wxCoverage - 0.5) + wxOvercast * 0.15) * 3.2) * horizonHeight;
+    float n = volume(float3(dir.xy * 3.5 - drift * 2, dir.z * 24)) - 0.5;
+
+    float a = saturate((top - el) / 0.028 + n * 2.6 - 0.1) * saturate(top * 60);
+    a *= smoothstep(-0.006, 0.008, el + n * 0.006) * horizonAmount * wxAmount;
+
+    float night = nightAmount();
+    float light = saturate(el / max(top, 0.025) * 0.8 + 0.2 + n * 1.6);
+    float3 lit = lerp(saturate(fogcol * 0.5 + suncol * 0.65), fogcol * 1.2 + sunamb * 0.3, night);
+    float3 shade = lerp(fogcol * 0.68 + sunamb * 0.12, fogcol + sunamb * 0.15, night);
+    float3 colour = lerp(lerp(shade, lit, light), fogcol, 0.2);      // hazed by distance
+    return lerp(scene, colour, a * lerp(1, 0.5, night));
+}
+
 //---------------- pass 1: march at reduced resolution ----------------
 float4 march(float2 tex : TEXCOORD0) : COLOR0
 {
@@ -250,6 +279,7 @@ float4 combine(float2 tex : TEXCOORD0) : COLOR0
     float amount = max(cloud.a, 0.0001);
     float3 info = cloud.rgb / amount;
     scene = addCirrus(scene, tex);
+    scene = addHorizon(scene, tex);
     // Colour the clouds from the sky behind them, as the dome clouds do
     float3 dir = normalize(toWorld(tex));
     float3 sun = normalize(sunpos);

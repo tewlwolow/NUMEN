@@ -16,8 +16,8 @@ static const float raggedness  = 0.3;     // broken wispy edges (0 = smooth)
 static const float shading     = 2.0;     // how dark the shaded parts get
 static const float resScale    = 0.5;     // render resolution: lower = faster
 static const int   maxSteps    = 130;     // lower = faster, may cut off far clouds
-static const float maxDist     = 75000;  // the real layer now reaches the horizon
-static const float horizonAmount = 1.0;   // far-off cumulus on the horizon, 0 = off
+static const float maxDist     = 75000; 
+static const float horizonAmount = 0.6;   // far-off cumulus on the horizon, 0 = off
 static const float horizonHeight = 0.11;  // how far up the tallest ones reach
 static const float cirrusHeight = 40000;
 static const float3 cloudTint  = float3(1.0, 0.98, 0.94);

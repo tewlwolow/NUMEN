@@ -2,7 +2,13 @@
 TODO:
 1) Cloud speed from lua to shader
 2) Horizon clouds
-3) Refs
+3) Refs = from search and WtS
+4) Simulate event instead of enterFrame
+5) Transitions between weather
+6) Types variations between weathers
+7) More cloud types + variations (wispy cirrus etc.)
+8) Foggy: small clumps
+9) Overcast: MAMMOTH CLOUDS
 ]]
 
 -- NUMEN: loads tew_clouds.fx, switches it on and off, and drives it with the game's wind and weather
@@ -35,16 +41,16 @@ end
 local OFF = w { amount = 0 }
 
 local WEATHER = {
-    [0] = w { coverage = 0.38, density = 0.8, towers = 0.4, ragged = 1.3, cirrus = 0.8 },            -- clear
-    [1] = w { coverage = 0.52, alto = 0.3, cirrus = 0.3 },                                           -- cloudy
-    [2] = w { amount = 0.7, density = 0.4, towers = 0, overcast = 0.8, height = 0.4 },               -- foggy: stratus
+    [0] = w { coverage = 0.38, density = 0.8, towers = 0.4, ragged = 1.3, cirrus = 0.8 },             -- clear
+    [1] = w { coverage = 0.52, alto = 0.3, cirrus = 0.3 },                                            -- cloudy
+    [2] = w { amount = 0.7, density = 0.4, towers = 0, overcast = 0.8, height = 0.4 },                -- foggy: stratus
     [3] = w { coverage = 0.55, density = 0.9, towers = 0.2, overcast = 1, height = 0.5, veil = 0.6 }, -- overcast
-    [4] = w { coverage = 0.6, density = 1.3, overcast = 1, height = 0.8, veil = 0.7 },               -- rain
-    [5] = w { coverage = 0.55, density = 1.8, overcast = 0.3, height = 2.5, storm = 1, anvil = 1 },  -- thunder
-    [6] = OFF,                                                                                       -- ashstorm
-    [7] = OFF,                                                                                       -- blight
-    [8] = w { density = 0.8, towers = 0.2, overcast = 0.9, height = 0.5, veil = 0.5 },               -- snow
-    [9] = OFF,                                                                                       -- blizzard
+    [4] = w { coverage = 0.6, density = 1.3, overcast = 1, height = 0.8, veil = 0.7 },                -- rain
+    [5] = w { coverage = 0.55, density = 1.8, overcast = 0.3, height = 2.5, storm = 1, anvil = 1 },   -- thunder
+    [6] = OFF,                                                                                        -- ashstorm
+    [7] = OFF,                                                                                        -- blight
+    [8] = w { density = 0.8, towers = 0.2, overcast = 0.9, height = 0.5, veil = 0.5 },                -- snow
+    [9] = OFF,                                                                                        -- blizzard
 }
 
 local x, y = 0, 0
@@ -131,7 +137,7 @@ local function update(e)
     shader.enabled = true
 end
 
-event.register("initialized", function()
-    if not getShader() then return end
-    event.register("enterFrame", update)
-end)
+-- event.register("initialized", function()
+--     if not getShader() then return end
+--     event.register("enterFrame", update)
+-- end)

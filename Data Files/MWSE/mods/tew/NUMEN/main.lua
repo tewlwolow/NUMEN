@@ -1,8 +1,15 @@
+--[[
+TODO:
+1) Cloud speed from lua to shader
+2) Horizon clouds
+3) Refs
+]]
+
 -- NUMEN: loads tew_clouds.fx, switches it on and off, and drives it with the game's wind and weather
 local SHADER_NAME = "tew\\tew_clouds" -- Data Files/shaders/XEshaders/tew/tew_clouds.fx
-local BASE_SPEED = 30    -- drift in units per second, even in calm weather
-local WIND_SPEED = 200   -- extra speed per unit of game wind
-local FLIP = 1           -- set to -1 if the clouds go the opposite way
+local BASE_SPEED = 30                 -- drift in units per second, even in calm weather
+local WIND_SPEED = 200                -- extra speed per unit of game wind
+local FLIP = 1                        -- set to -1 if the clouds go the opposite way
 
 -- Low clouds: amount (on/off), coverage (fullness), density, towers (big banks),
 --   overcast (fill the gaps), ragged (broken edges), height (0.4 stratus, 2.5 storm),
@@ -10,26 +17,34 @@ local FLIP = 1           -- set to -1 if the clouds go the opposite way
 -- High clouds: cirrus, alto (rows of small cells), veil (thin sheet)
 local function w(s)
     return {
-        wxAmount = s.amount or 1, wxCoverage = s.coverage or 0.5, wxDensity = s.density or 1,
-        wxTowers = s.towers or 1, wxOvercast = s.overcast or 0, wxRagged = s.ragged or 1,
-        wxHeight = s.height or 1, wxStorm = s.storm or 0, wxAnvil = s.anvil or 0,
-        wxCirrus = s.cirrus or 0, wxAlto = s.alto or 0, wxVeil = s.veil or 0,
+        wxAmount = s.amount or 1,
+        wxCoverage = s.coverage or 0.5,
+        wxDensity = s.density or 1,
+        wxTowers = s.towers or 1,
+        wxOvercast = s.overcast or 0,
+        wxRagged = s.ragged or 1,
+        wxHeight = s.height or 1,
+        wxStorm = s.storm or 0,
+        wxAnvil = s.anvil or 0,
+        wxCirrus = s.cirrus or 0,
+        wxAlto = s.alto or 0,
+        wxVeil = s.veil or 0,
     }
 end
 
-local OFF = w{ amount = 0 }
+local OFF = w { amount = 0 }
 
 local WEATHER = {
-    [0] = w{ coverage = 0.38, density = 0.8, towers = 0.4, ragged = 1.3, cirrus = 0.8 },          -- clear
-    [1] = w{ coverage = 0.52, alto = 0.3, cirrus = 0.3 },                                         -- cloudy
-    [2] = w{ amount = 0.7, density = 0.4, towers = 0, overcast = 0.8, height = 0.4 },             -- foggy: stratus
-    [3] = w{ coverage = 0.55, density = 0.9, towers = 0.2, overcast = 1, height = 0.5, veil = 0.6 }, -- overcast
-    [4] = w{ coverage = 0.6, density = 1.3, overcast = 1, height = 0.8, veil = 0.7 },             -- rain
-    [5] = w{ coverage = 0.55, density = 1.8, overcast = 0.3, height = 2.5, storm = 1, anvil = 1 }, -- thunder
-    [6] = OFF,                                                                                    -- ashstorm
-    [7] = OFF,                                                                                    -- blight
-    [8] = w{ density = 0.8, towers = 0.2, overcast = 0.9, height = 0.5, veil = 0.5 },             -- snow
-    [9] = OFF,                                                                                    -- blizzard
+    [0] = w { coverage = 0.38, density = 0.8, towers = 0.4, ragged = 1.3, cirrus = 0.8 },            -- clear
+    [1] = w { coverage = 0.52, alto = 0.3, cirrus = 0.3 },                                           -- cloudy
+    [2] = w { amount = 0.7, density = 0.4, towers = 0, overcast = 0.8, height = 0.4 },               -- foggy: stratus
+    [3] = w { coverage = 0.55, density = 0.9, towers = 0.2, overcast = 1, height = 0.5, veil = 0.6 }, -- overcast
+    [4] = w { coverage = 0.6, density = 1.3, overcast = 1, height = 0.8, veil = 0.7 },               -- rain
+    [5] = w { coverage = 0.55, density = 1.8, overcast = 0.3, height = 2.5, storm = 1, anvil = 1 },  -- thunder
+    [6] = OFF,                                                                                       -- ashstorm
+    [7] = OFF,                                                                                       -- blight
+    [8] = w { density = 0.8, towers = 0.2, overcast = 0.9, height = 0.5, veil = 0.5 },               -- snow
+    [9] = OFF,                                                                                       -- blizzard
 }
 
 local x, y = 0, 0
